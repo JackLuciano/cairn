@@ -3,7 +3,9 @@
 All notable changes to Cairn are listed here. Each section is shown in the app's "What's new"
 window after an update.
 
-## [Unreleased]
+## [0.7.2] - 2026-12-04
+
+Updated UI toolkit, red destructive menu items and Select all in pick lists.
 
 ### Changed
 
