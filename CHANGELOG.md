@@ -3,6 +3,15 @@
 All notable changes to Cairn are listed here. Each section is shown in the app's "What's new"
 window after an update.
 
+## [Unreleased]
+
+### Changed
+
+- Updated the UI toolkit (GPUI Kit 0.12). Tooltips, menus, dialogs, text fields and the diff view
+  pick up many fixes, and screen readers get more of the interface.
+- Destructive menu items, such as Delete branch, Discard, Hard reset and Force push, are shown in red.
+- The branch clean-up and stash lists have a Select all checkbox.
+
 ## [0.7.1] - 2026-11-16
 
 Fixes a crash when opening an image and endless repository reloads.

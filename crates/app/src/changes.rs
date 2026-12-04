@@ -428,6 +428,7 @@ impl RepoView {
                     m.item(
                         PopupMenuItem::new(t!("changes.discard_file").to_string())
                             .icon(icon(IconName::Trash))
+                            .danger()
                             .on_click(move |_, window, cx| {
                                 let f = file.clone();
                                 v2.update(cx, |this, cx| this.confirm_discard_files(vec![f], window, cx));

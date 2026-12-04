@@ -262,7 +262,10 @@ fn stash_dialog_now(view: Entity<RepoView>, preselected: Vec<String>, window: &m
         }
         let theme = cx.theme().clone();
         let only_staged = staged_only.get();
-        let mut list = v_flex().gap_0p5();
+        let mut list = v_flex().gap_0p5().when(files.len() > 1, |l| {
+            let all = files.iter().map(|(p, _)| p.clone()).collect();
+            l.child(div().px_2().py_1().border_b_1().border_color(theme.border).child(crate::widgets::select_all("stash-pick-all", picked.clone(), all, only_staged)))
+        });
         for (i, (path, is_new)) in files.iter().enumerate() {
             let on = picked.borrow().contains(path);
             let p = path.clone();

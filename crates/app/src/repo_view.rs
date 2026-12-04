@@ -1790,7 +1790,7 @@ impl RepoView {
                                         .item(PopupMenuItem::new(t!("toolbar.pull").to_string()).icon(icon(IconName::ArrowDownToLine)).on_click(move |_, window, cx| b.update(cx, |v, cx| v.pull(window, cx))))
                                         .item(PopupMenuItem::new(t!("toolbar.push").to_string()).icon(icon(IconName::ArrowUpToLine)).on_click(move |_, window, cx| c.update(cx, |v, cx| v.push(false, window, cx))))
                                         .separator()
-                                        .item(PopupMenuItem::new(t!("toolbar.force_push").to_string()).icon(icon(IconName::TriangleAlert)).on_click(move |_, window, cx| crate::dialogs::confirm_force_push(d.clone(), window, cx)))
+                                        .item(PopupMenuItem::new(t!("toolbar.force_push").to_string()).icon(icon(IconName::TriangleAlert)).danger().on_click(move |_, window, cx| crate::dialogs::confirm_force_push(d.clone(), window, cx)))
                                         .separator()
                                         .item(PopupMenuItem::new(t!("toolbar.sync_settings").to_string()).icon(icon(IconName::Settings)).on_click(|_, window, cx| {
                                             crate::settings_dialog::request_category("git");
@@ -1859,6 +1859,7 @@ impl RepoView {
                                     .item(
                                         PopupMenuItem::new(t!("toolbar.force_push").to_string())
                                             .icon(icon(IconName::ArrowUpToLine))
+                                            .danger()
                                             .on_click(move |_, window, cx| {
                                                 crate::dialogs::confirm_force_push(v1.clone(), window, cx)
                                             }),

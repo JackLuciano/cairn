@@ -166,7 +166,7 @@ pub(crate) fn build(menu: PopupMenu, view: Entity<RepoView>, id: String, pr_head
     .item(item(t!("commit_menu.reset_soft").to_string(), IconName::RotateCcw).on_click(move |_, window, cx| {
         crate::dialogs::confirm_reset(v7.clone(), i7.clone(), ResetMode::Soft, window, cx);
     }))
-    .item(item(t!("commit_menu.reset_hard").to_string(), IconName::TriangleAlert).on_click(move |_, window, cx| {
+    .item(item(t!("commit_menu.reset_hard").to_string(), IconName::TriangleAlert).danger().on_click(move |_, window, cx| {
         crate::dialogs::confirm_reset(v8.clone(), i8.clone(), ResetMode::Hard, window, cx);
     }))
     .separator()

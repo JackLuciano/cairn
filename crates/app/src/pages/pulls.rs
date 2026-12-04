@@ -1120,7 +1120,7 @@ impl RepoView {
                     .item(PopupMenuItem::new(t!("try.open_editor").to_string()).icon(icon(IconName::Code)).on_click(move |_, _, cx| v2.update(cx, |v, cx| v.open_in_editor(&d2, cx))))
                     .item(PopupMenuItem::new(t!("try.open_terminal").to_string()).icon(icon(IconName::SquareTerminal)).on_click(move |_, _, _| crate::platform::open_terminal(&d3)))
                     .separator()
-                    .item(PopupMenuItem::new(t!("try.remove").to_string()).icon(icon(IconName::Trash)).on_click(move |_, window, cx| {
+                    .item(PopupMenuItem::new(t!("try.remove").to_string()).icon(icon(IconName::Trash)).danger().on_click(move |_, window, cx| {
                         let d = d4.clone();
                         v4.update(cx, |v, cx| {
                             v.run_op(tr("op.end_try"), None, move |git| stack::end_try(git, number, &d, false).map(|_| String::new()), window, cx);
