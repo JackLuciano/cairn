@@ -20,7 +20,7 @@ toml = "0.9"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 dirs = "6"
 uuid = { version = "1", features = ["v4", "serde"] }
-gpui-kit = { version = "0.9.1", features = ["syntect"] }
+gpui-kit = { version = "0.12.0", features = ["syntect"] }
 rust-i18n = "4.2"
 smol = "2"
 tempfile = "3"

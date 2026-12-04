@@ -155,7 +155,10 @@ fn clean_up_now(view: Entity<RepoView>, window: &mut Window, cx: &mut App) {
     let remote_too = Rc::new(std::cell::Cell::new(false));
     window.open_dialog(cx, move |dialog, _, cx| {
         let theme = cx.theme().clone();
-        let mut list = v_flex().gap_0p5();
+        let mut list = v_flex().gap_0p5().when(candidates.len() > 1, |l| {
+            let all = candidates.iter().map(|c| c.name.clone()).collect();
+            l.child(div().px_2().py_1p5().border_b_1().border_color(theme.border).child(crate::widgets::select_all("cleanup-pick-all", picked.clone(), all, false)))
+        });
         for (i, c) in candidates.iter().enumerate() {
             let on = picked.borrow().contains(&c.name);
             let name = c.name.clone();

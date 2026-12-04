@@ -9,6 +9,7 @@ dialog:
   cancel: "Cancel"
   close: "Close"
   save: "Save"
+  select_all: "Select all"
 
 sidebar:
   home: "Home"

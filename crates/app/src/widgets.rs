@@ -1,11 +1,42 @@
 use gpui_kit::assets::IconName;
-use gpui_kit::component::{ActiveTheme, Icon, Sizable, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme, Disableable as _, Icon, Sizable, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use rust_i18n::t;
 
 pub(crate) fn tr(key: &str) -> SharedString {
     SharedString::from(t!(key).to_string())
+}
+
+/// A "Select all" checkbox above a pick list: ticked when every item is picked, a dash when only
+/// some are.
+///
+/// # Arguments
+/// * `id` - the checkbox's element id
+/// * `picked` - the picked items, shared with the list's own checkboxes
+/// * `all` - every item the list offers
+/// * `disabled` - whether the list is disabled
+pub(crate) fn select_all(
+    id: &'static str,
+    picked: std::rc::Rc<std::cell::RefCell<std::collections::BTreeSet<String>>>,
+    all: Vec<String>,
+    disabled: bool,
+) -> gpui_kit::component::checkbox::Checkbox {
+    let count = picked.borrow().len();
+    gpui_kit::component::checkbox::Checkbox::new(id)
+        .label(tr("dialog.select_all"))
+        .checked(count > 0)
+        .indeterminate(count > 0 && count < all.len())
+        .disabled(disabled)
+        .on_click(move |v, window, _| {
+            let mut picked = picked.borrow_mut();
+            if *v {
+                picked.extend(all.iter().cloned());
+            } else {
+                picked.clear();
+            }
+            window.refresh();
+        })
 }
 
 /// Shortens a folder path for display: the home folder becomes `~`, and deep paths keep only

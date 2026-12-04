@@ -184,7 +184,7 @@ impl RepoView {
                             }))
                         })
                         .separator()
-                        .item(PopupMenuItem::new(t!("branches.delete").to_string()).icon(icon(IconName::Trash)).on_click(move |_, window, cx| {
+                        .item(PopupMenuItem::new(t!("branches.delete").to_string()).icon(icon(IconName::Trash)).danger().on_click(move |_, window, cx| {
                             crate::branch_actions::delete(v5.clone(), n5.clone(), remote, window, cx);
                         }))
                     })

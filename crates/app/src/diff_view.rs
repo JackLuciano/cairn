@@ -239,7 +239,7 @@ fn hunk_menu_button(h: usize, staged: bool, view: WeakEntity<RepoView>) -> impl 
             if staged {
                 menu
             } else {
-                menu.separator().item(PopupMenuItem::new(tr("changes.discard_hunk")).icon(icon(IconName::Trash)).on_click(move |_, window, cx| {
+                menu.separator().item(PopupMenuItem::new(tr("changes.discard_hunk")).icon(icon(IconName::Trash)).danger().on_click(move |_, window, cx| {
                     let _ = v3.update(cx, |this, cx| this.confirm_discard_hunk(h, window, cx));
                 }))
             }

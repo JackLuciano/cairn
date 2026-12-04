@@ -945,7 +945,7 @@ impl CairnApp {
                 let p = p_ren.clone();
                 v_ren.update(cx, |this, cx| this.rename_repo(p, window, cx));
             }))
-            .item(PopupMenuItem::new(t!("repo.remove").to_string()).icon(icon(IconName::Trash)).on_click(move |_, window, cx| {
+            .item(PopupMenuItem::new(t!("repo.remove").to_string()).icon(icon(IconName::Trash)).danger().on_click(move |_, window, cx| {
                 let p = p_rm.clone();
                 v_rm.update(cx, |this, cx| this.remove_repo(p, window, cx));
             }))
@@ -1092,7 +1092,7 @@ impl CairnApp {
                         })
                         .item(PopupMenuItem::new(t!("branches.rename").to_string()).icon(icon(IconName::Pencil)).on_click(move |_, window, cx| crate::branch_actions::rename(t2.clone(), n2.clone(), window, cx)))
                         .when(!head, |m| {
-                            m.separator().item(PopupMenuItem::new(t!("branches.delete").to_string()).icon(icon(IconName::Trash)).on_click(move |_, window, cx| crate::branch_actions::delete(t3.clone(), n3.clone(), false, window, cx)))
+                            m.separator().item(PopupMenuItem::new(t!("branches.delete").to_string()).icon(icon(IconName::Trash)).danger().on_click(move |_, window, cx| crate::branch_actions::delete(t3.clone(), n3.clone(), false, window, cx)))
                         })
                     }
                 })
@@ -1732,7 +1732,7 @@ fn category_menu(menu: PopupMenu, view: Entity<CairnApp>, id: Uuid) -> PopupMenu
         });
     }))
     .separator()
-    .item(PopupMenuItem::new(t!("category.delete").to_string()).icon(icon(IconName::Trash)).on_click(move |_, window, cx| {
+    .item(PopupMenuItem::new(t!("category.delete").to_string()).icon(icon(IconName::Trash)).danger().on_click(move |_, window, cx| {
         v7.update(cx, |this, cx| this.delete_category(id, window, cx));
     }))
 }

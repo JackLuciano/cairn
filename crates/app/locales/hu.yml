@@ -9,6 +9,7 @@ dialog:
   cancel: "Mégse"
   close: "Bezárás"
   save: "Mentés"
+  select_all: "Összes kijelölése"
 
 sidebar:
   home: "Kezdőlap"
