@@ -838,7 +838,7 @@ impl RepoView {
             _ => (IconName::CircleDot, tr("pulls.checks_none")),
         };
         let chk_detail: SharedString = if total == 0 { tr("pulls.checks_none_body") } else { t!("pulls.checks_count", passed = passed, total = total).to_string().into() };
-        let local_conflicts = self.clashes.get(&format!("#{}", d.pr.number)).filter(|_| d.merge_state != "DIRTY").map(|f| f.join(", "));
+        let local_conflicts = self.clashes.get(&format!("#{}", d.pr.number)).filter(|_| d.merge_state != "DIRTY").map(|f| crate::widgets::name_files(f));
         let (merge_ic, merge_color, merge_title, merge_detail, can_merge): (IconName, Hsla, SharedString, SharedString, bool) = match d.merge_state.as_str() {
             _ if local_conflicts.is_some() => (IconName::GitMerge, theme.red, tr("pulls.merge_conflicts"), t!("conflicts_early.files", base = d.pr.base.clone(), files = local_conflicts.clone().unwrap_or_default()).to_string().into(), false),
             "CLEAN" | "HAS_HOOKS" => (IconName::GitMerge, theme.green, tr("pulls.merge_clean"), t!("pulls.merge_clean_body", base = d.pr.base.clone()).to_string().into(), true),

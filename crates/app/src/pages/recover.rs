@@ -39,7 +39,7 @@ pub(crate) struct RecoverState {
     pub discarded: Vec<Discarded>,
     pub snapshots: Vec<Snapshot>,
     pub selected: Option<String>,
-    pub details: Option<CommitDetails>,
+    pub details: Option<std::sync::Arc<CommitDetails>>,
     pub file: Option<String>,
     pub diff: Option<FileDiff>,
     pub all_moves: bool,
@@ -73,8 +73,9 @@ impl RepoView {
         self.recover.details = None;
         self.recover.file = None;
         self.recover.diff = None;
+        self.files_shown = crate::widgets::FILES_STEP;
         let git = self.git();
-        self.spawn_bg(move || cairn_core::log::commit_details(&git, &id).ok(), |this, d, _| {
+        self.spawn_bg(move || cairn_core::log::commit_details(&git, &id).ok().map(std::sync::Arc::new), |this, d, _| {
             if d.as_ref().is_some_and(|d| this.recover.selected.as_deref() == Some(d.id.as_str())) {
                 this.recover.details = d;
             }
@@ -380,10 +381,11 @@ impl RepoView {
                         .into_any_element()
                 } else {
                     let mut files = v_flex().gap_0p5();
-                    for (i, f) in d.files.iter().enumerate() {
+                    for (i, f) in d.files.iter().take(self.files_shown).enumerate() {
                         let path = f.path.clone();
                         files = files.child(file_row(("lost-file", i), f.status, &f.path, f.added.zip(f.removed), false, cx).on_click(cx.listener(move |this, _, _, cx| this.open_lost_file(path.clone(), cx))));
                     }
+                    files = files.children(crate::widgets::more_files("lost-more-files", d.files.len(), self.files_shown, cx));
                     v_flex()
                         .id("lost-details")
                         .size_full()

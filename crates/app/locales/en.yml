@@ -1409,6 +1409,7 @@ assist:
   create_pr: "Create pull request"
 
 actions:
+  show_more_files: "Show more files (%{n} left)"
   file_history: "File history"
   stash_file: "Stash this file…"
   stash_staged: "Stash staged"

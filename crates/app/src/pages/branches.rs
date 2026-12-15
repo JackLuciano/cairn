@@ -46,7 +46,7 @@ impl RepoView {
         let remote = b.is_remote;
         let short = if remote { self.remotes.iter().find_map(|r| b.name.strip_prefix(&format!("{}/", r.name))).unwrap_or(&b.name).to_string() } else { b.name.clone() };
         let color = self.branch_color(&b.name, cx).unwrap_or(if remote { theme.cyan } else { theme.muted_foreground });
-        let clash = self.clashes.get(&b.name).cloned();
+        let clash = self.clashes.get(&b.name).map(|files| crate::widgets::name_files(files));
         let trunk = self.trunk.clone().unwrap_or_else(|| "main".into());
         let trunk_short = trunk.rsplit_once('/').map(|(_, t)| t.to_string()).unwrap_or(trunk.clone());
         let is_trunk = short == trunk_short;
@@ -121,7 +121,7 @@ impl RepoView {
                 )
             })
             .when_some(clash.clone().filter(|_| !remote), |d, files| {
-                d.child(hstack().gap_1().text_xs().text_color(theme.red).child(icon(IconName::TriangleAlert).xsmall()).child(div().truncate().child(t!("conflicts_early.files_short", files = files.join(", ")).to_string())))
+                d.child(hstack().gap_1().text_xs().text_color(theme.red).child(icon(IconName::TriangleAlert).xsmall()).child(div().truncate().child(t!("conflicts_early.files_short", files = files).to_string())))
             })
             .child(div().flex_1())
             .child(

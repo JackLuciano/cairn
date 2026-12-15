@@ -1,11 +1,12 @@
-use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::{Git, Result};
 
 const PREFIX: &str = "refs/cairn/snapshots/";
 const KEEP: usize = 100;
 const MAX_FILE_BYTES: u64 = 20 * 1024 * 1024;
+const STALE_LOCK: Duration = Duration::from_secs(60 * 60);
 
 /// A saved copy of the uncommitted work in the working tree.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,9 +21,24 @@ fn now_secs() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
+/// Removes the lock of the snapshot index when a git that was killed left it behind. Such a lock
+/// would stop every later snapshot.
+///
+/// # Arguments
+/// * `lock` - the lock file
+fn remove_stale_lock(lock: &Path) {
+    let stale = std::fs::metadata(lock).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|age| age > STALE_LOCK));
+    if stale {
+        let _ = std::fs::remove_file(lock);
+    }
+}
+
 /// Saves the changed and new files of the working tree into a hidden commit, without touching
 /// the working tree, the index or any branch. Nothing is saved when there are no changes or
 /// nothing changed since the last snapshot. Ignored files and files over 20 MB are left out.
+///
+/// The snapshot index starts as a copy of the repository's own, whose file times let git skip
+/// the files that did not change instead of reading the whole working tree.
 ///
 /// # Arguments
 /// * `git` - runner for the repository
@@ -46,9 +62,13 @@ pub fn take(git: &Git) -> Result<Option<Snapshot>> {
     let git_dir = PathBuf::from(git.run(["rev-parse", "--absolute-git-dir"])?.trim());
     let index = git_dir.join("cairn-snapshot.index");
     let _ = std::fs::remove_file(&index);
+    remove_stale_lock(&git_dir.join("cairn-snapshot.index.lock"));
     let tmp = git.clone().with_env("GIT_INDEX_FILE", index.to_string_lossy().into_owned());
     match &head {
-        Some(h) => tmp.run(["read-tree", h.as_str()])?,
+        Some(h) => {
+            let _ = std::fs::copy(git_dir.join("index"), &index);
+            tmp.run(["read-tree", "--reset", h.as_str()])?
+        }
         None => tmp.run(["read-tree", "--empty"])?,
     };
     let mut add = vec!["add".to_string(), "-A".into(), "--".into(), ".".into()];
@@ -197,5 +217,47 @@ mod tests {
         assert_eq!(std::fs::read_to_string(dir.path().join("new.txt")).unwrap(), "fresh\n");
         delete(&git, &listed[0]).unwrap();
         assert!(list(&git).is_empty());
+    }
+
+    #[test]
+    fn saves_staged_work_and_leaves_the_index_alone() {
+        let (dir, git) = repo();
+        std::fs::write(dir.path().join("a.txt"), "staged\n").unwrap();
+        std::fs::write(dir.path().join("b.txt"), "added\n").unwrap();
+        git.run(["add", "."]).unwrap();
+        std::fs::write(dir.path().join("a.txt"), "edited again\n").unwrap();
+        let before = git.run(["ls-files", "-s"]).unwrap();
+        let snap = take(&git).unwrap().expect("a snapshot");
+        assert_eq!(snap.files, vec!["a.txt".to_string(), "b.txt".to_string()]);
+        assert_eq!(git.run(["show", &format!("{}:a.txt", snap.commit)]).unwrap(), "edited again\n");
+        assert_eq!(git.run(["ls-files", "-s"]).unwrap(), before);
+    }
+
+    #[test]
+    fn saves_work_during_a_conflict() {
+        let (dir, git) = repo();
+        git.run(["checkout", "-qb", "other"]).unwrap();
+        std::fs::write(dir.path().join("a.txt"), "theirs\n").unwrap();
+        git.run(["commit", "-qam", "theirs"]).unwrap();
+        git.run(["checkout", "-q", "-"]).unwrap();
+        std::fs::write(dir.path().join("a.txt"), "ours\n").unwrap();
+        git.run(["commit", "-qam", "ours"]).unwrap();
+        assert!(git.run(["merge", "other"]).is_err());
+        let snap = take(&git).unwrap().expect("a snapshot");
+        assert_eq!(snap.files, vec!["a.txt".to_string()]);
+        assert!(!git.run(["ls-files", "-u"]).unwrap().is_empty());
+    }
+
+    #[test]
+    fn removes_only_old_locks() {
+        let (dir, git) = repo();
+        let lock = dir.path().join(".git/cairn-snapshot.index.lock");
+        std::fs::write(dir.path().join("a.txt"), "two\n").unwrap();
+        std::fs::write(&lock, "").unwrap();
+        assert!(take(&git).is_err());
+        assert!(lock.exists());
+        std::fs::File::options().write(true).open(&lock).unwrap().set_modified(SystemTime::now() - STALE_LOCK * 2).unwrap();
+        assert!(take(&git).unwrap().is_some());
+        assert!(!lock.exists());
     }
 }

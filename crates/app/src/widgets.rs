@@ -1,4 +1,5 @@
 use gpui_kit::assets::IconName;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{ActiveTheme, Disableable as _, Icon, Sizable, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -254,6 +255,45 @@ pub(crate) fn file_row(id: impl Into<ElementId>, status: char, path: &str, stats
         .when_some(stats, |d, (a, r)| {
             d.child(div().flex_none().text_xs().text_color(t.green).child(format!("+{a}"))).child(div().flex_none().text_xs().text_color(t.red).child(format!("−{r}")))
         })
+}
+
+/// How many files a file list draws at first, and how many more each "Show more" adds. Drawing
+/// every file of a commit with tens of thousands of them makes each frame take seconds.
+pub(crate) const FILES_STEP: usize = 200;
+
+const NAMED_FILES: usize = 10;
+
+/// The button under a file list that is not shown in full.
+///
+/// # Arguments
+/// * `id` - element id
+/// * `total` - how many files the list has
+/// * `shown` - how many of them are drawn
+///
+/// # Returns
+/// The button, or nothing when every file is shown.
+pub(crate) fn more_files(id: &'static str, total: usize, shown: usize, cx: &mut Context<crate::repo_view::RepoView>) -> Option<Button> {
+    let left = total.checked_sub(shown).filter(|n| *n > 0)?;
+    Some(Button::new(id).small().ghost().w_full().label(t!("actions.show_more_files", n = left).to_string()).on_click(cx.listener(|this, _, _, cx| {
+        this.files_shown += FILES_STEP;
+        cx.notify();
+    })))
+}
+
+/// Names the first few files of a list in one line of text.
+///
+/// # Arguments
+/// * `files` - the paths
+///
+/// # Returns
+/// The paths separated by commas, ending with how many were left out.
+pub(crate) fn name_files(files: &[String]) -> String {
+    let mut text = files.iter().take(NAMED_FILES).map(String::as_str).collect::<Vec<_>>().join(", ");
+    if files.len() > NAMED_FILES {
+        text.push_str(", ");
+        text.push_str(&t!("safe.and_more", n = files.len() - NAMED_FILES));
+    }
+    text
 }
 
 /// A clickable row for one commit: summary, author, time and short hash.

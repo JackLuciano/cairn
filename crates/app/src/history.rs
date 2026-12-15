@@ -114,18 +114,20 @@ impl CommitCard {
                     .text_xs()
                     .child(div().font_weight(FontWeight::SEMIBOLD).text_color(theme.foreground).child(title))
                     .child(spacer())
-                    .child(div().font_family(theme.mono_font_family.clone()).text_color(theme.green).child(format!("+{added}")))
-                    .child(div().font_family(theme.mono_font_family.clone()).text_color(theme.red).child(format!("−{removed}")))
-                    .child(
-                        h_flex()
-                            .w(px(48.))
-                            .h(px(5.))
-                            .rounded(px(3.))
-                            .overflow_hidden()
-                            .bg(theme.border)
-                            .child(div().h_full().w(relative(added as f32 / total)).bg(theme.green))
-                            .child(div().h_full().w(relative(removed as f32 / total)).bg(theme.red)),
-                    ),
+                    .when(d.files.iter().any(|f| f.added.is_some()), |row| {
+                        row.child(div().font_family(theme.mono_font_family.clone()).text_color(theme.green).child(format!("+{added}")))
+                            .child(div().font_family(theme.mono_font_family.clone()).text_color(theme.red).child(format!("−{removed}")))
+                            .child(
+                                h_flex()
+                                    .w(px(48.))
+                                    .h(px(5.))
+                                    .rounded(px(3.))
+                                    .overflow_hidden()
+                                    .bg(theme.border)
+                                    .child(div().h_full().w(relative(added as f32 / total)).bg(theme.green))
+                                    .child(div().h_full().w(relative(removed as f32 / total)).bg(theme.red)),
+                            )
+                    }),
             );
         for f in d.files.iter().take(CARD_FILES) {
             let (dir, name) = match f.path.rsplit_once('/') {
@@ -1287,6 +1289,7 @@ impl RepoView {
         let short = d.id.chars().take(10).collect::<String>();
         let id_copy = d.id.clone();
         let (adds, dels) = d.files.iter().fold((0, 0), |(a, r), f| (a + f.added.unwrap_or(0), r + f.removed.unwrap_or(0)));
+        let counted = d.files.iter().any(|f| f.added.is_some());
         let commit_info = self.commits.iter().find(|c| c.id == d.id).cloned();
 
         v_flex()
@@ -1367,11 +1370,13 @@ impl RepoView {
                     .text_sm()
                     .child(div().font_weight(FontWeight::SEMIBOLD).child(crate::widgets::plural("history.files_changed", d.files.len())))
                     .child(spacer())
-                    .child(div().text_xs().text_color(theme.green).child(format!("+{adds}")))
-                    .child(div().text_xs().text_color(theme.red).child(format!("−{dels}"))),
+                    .when(counted, |el| {
+                        el.child(div().text_xs().text_color(theme.green).child(format!("+{adds}")))
+                            .child(div().text_xs().text_color(theme.red).child(format!("−{dels}")))
+                    }),
             )
             .child(
-                v_flex().gap_0p5().children(d.files.iter().enumerate().map(|(i, f)| {
+                v_flex().gap_0p5().children(d.files.iter().take(self.files_shown).enumerate().map(|(i, f)| {
                     let path = f.path.clone();
                     let (dir, name) = match f.path.rsplit_once('/') {
                         Some((dir, name)) => (format!("{dir}/"), name.to_string()),
@@ -1424,7 +1429,8 @@ impl RepoView {
                                 }))
                             }
                         })
-                })),
+                }))
+                .children(crate::widgets::more_files("detail-more-files", d.files.len(), self.files_shown, cx)),
             )
             .into_any_element()
     }
