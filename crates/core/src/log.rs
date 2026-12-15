@@ -428,6 +428,10 @@ pub fn commit_details(git: &Git, id: &str) -> Result<CommitDetails> {
     Ok(d)
 }
 
+/// The most changed files a commit can have for its lines to be counted. Counting makes git read
+/// every version of every file, which takes minutes in a commit that moves gigabytes of assets.
+const MAX_COUNTED_FILES: usize = 2000;
+
 /// Lists files changed by a commit against its first parent.
 ///
 /// # Arguments
@@ -436,7 +440,8 @@ pub fn commit_details(git: &Git, id: &str) -> Result<CommitDetails> {
 /// * `parent` - first parent, or `None` for a root commit
 ///
 /// # Returns
-/// Changed files with status letters and line counts.
+/// Changed files with status letters, and line counts unless the commit changes more than
+/// `MAX_COUNTED_FILES` files.
 pub fn commit_files(git: &Git, id: &str, parent: Option<&str>) -> Result<Vec<ChangedFile>> {
     let range: Vec<String> = match parent {
         Some(p) => vec![p.to_string(), id.to_string()],
@@ -447,14 +452,15 @@ pub fn commit_files(git: &Git, id: &str, parent: Option<&str>) -> Result<Vec<Cha
     let mut numstat_args: Vec<String> = vec!["diff-tree".into(), "-r".into(), "-M".into(), "--numstat".into(), "-z".into()];
     numstat_args.extend(range);
 
-    let status = git.run(&status_args)?;
-    let numstat = git.run(&numstat_args)?;
-    let mut files = parse_name_status_z(&status);
-    let counts = parse_numstat_z(&numstat);
+    let mut files = parse_name_status_z(&git.run(&status_args)?);
+    if files.len() > MAX_COUNTED_FILES {
+        return Ok(files);
+    }
+    let counts: std::collections::HashMap<String, (Option<u32>, Option<u32>)> = parse_numstat_z(&git.run(&numstat_args)?).into_iter().map(|(path, a, r)| (path, (a, r))).collect();
     for file in &mut files {
-        if let Some((a, r)) = counts.iter().find(|(p, _, _)| p == &file.path).map(|(_, a, r)| (*a, *r)) {
-            file.added = a;
-            file.removed = r;
+        if let Some((a, r)) = counts.get(&file.path) {
+            file.added = *a;
+            file.removed = *r;
         }
     }
     Ok(files)
@@ -582,6 +588,29 @@ mod tests {
         assert_eq!(log[0].refs[1].kind, RefKind::RemoteBranch);
         assert_eq!(log[0].refs[2].kind, RefKind::Tag);
         assert!(log[1].parents.is_empty());
+    }
+
+    #[test]
+    fn counts_lines_only_in_commits_of_a_reasonable_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = Git::new(dir.path());
+        git.run(["init", "-q"]).unwrap();
+        git.run(["config", "user.email", "ann@example.com"]).unwrap();
+        git.run(["config", "user.name", "Ann"]).unwrap();
+        std::fs::write(dir.path().join("small.txt"), "one\ntwo\n").unwrap();
+        git.run(["add", "."]).unwrap();
+        git.run(["commit", "-qm", "Small"]).unwrap();
+        let small = commit_details(&git, "HEAD").unwrap();
+        assert_eq!(small.files.len(), 1);
+        assert_eq!((small.files[0].added, small.files[0].removed), (Some(2), Some(0)));
+        for i in 0..=MAX_COUNTED_FILES {
+            std::fs::write(dir.path().join(format!("{i}.txt")), format!("{i}\n")).unwrap();
+        }
+        git.run(["add", "."]).unwrap();
+        git.run(["commit", "-qm", "Huge"]).unwrap();
+        let huge = commit_details(&git, "HEAD").unwrap();
+        assert_eq!(huge.files.len(), MAX_COUNTED_FILES + 1);
+        assert!(huge.files.iter().all(|f| f.added.is_none() && f.removed.is_none()));
     }
 
     #[test]

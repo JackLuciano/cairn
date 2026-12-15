@@ -59,6 +59,7 @@ impl RepoView {
     fn select_stash(&mut self, id: String, cx: &mut Context<Self>) {
         let summaries = std::mem::take(&mut self.stash_page.summaries);
         self.stash_page = StashPageState { selected: Some(id.clone()), summaries, ..Default::default() };
+        self.files_shown = crate::widgets::FILES_STEP;
         let git = self.git();
         let want = id.clone();
         self.spawn_bg(move || cairn_core::refs::stash_files(&git, &id).unwrap_or_default(), move |this, files, cx| {
@@ -243,7 +244,7 @@ impl RepoView {
         let index = selected.as_deref().and_then(|id| self.stash_index(id));
         let message = selected.as_deref().and_then(|id| self.stashes.iter().find(|s| s.id == id)).map(|s| cairn_core::refs::stash_title(&s.message).0).unwrap_or_default();
         let mut files = v_flex().gap_0p5().p_1();
-        for (i, f) in self.stash_page.files.iter().enumerate() {
+        for (i, f) in self.stash_page.files.iter().take(self.files_shown).enumerate() {
             let on = self.stash_page.file.as_ref().is_some_and(|x| x.path == f.path && x.untracked == f.untracked);
             let file = f.clone();
             let restore = f.clone();
@@ -275,6 +276,7 @@ impl RepoView {
                     .on_click(cx.listener(move |this, _, _, cx| this.open_stash_file(file.clone(), cx))),
             );
         }
+        files = files.children(crate::widgets::more_files("stash-more-files", self.stash_page.files.len(), self.files_shown, cx));
         let diff = match (&self.stash_page.file, self.stash_page.diff.clone()) {
             (Some(_), Some(d)) => self.render_file_diff(DiffSource::Page, &d, cx),
             (Some(_), None) => crate::skeleton::diff(cx).into_any_element(),

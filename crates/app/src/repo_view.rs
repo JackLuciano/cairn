@@ -241,7 +241,9 @@ pub(crate) struct RepoView {
     pub multi_select: Vec<String>,
     pub last_clicked: Option<usize>,
     pub selected_commit: Option<String>,
-    pub details: Option<CommitDetails>,
+    pub details: Option<Arc<CommitDetails>>,
+    /// How many files the page's file list draws, see `widgets::FILES_STEP`.
+    pub files_shown: usize,
     pub detail_pushed: Option<(String, bool)>,
     pub detail_file: Option<FileDiff>,
     pub change: Option<SelectedChange>,
@@ -376,6 +378,7 @@ impl RepoView {
             last_clicked: None,
             selected_commit: None,
             details: None,
+            files_shown: crate::widgets::FILES_STEP,
             detail_pushed: None,
             detail_file: None,
             change: None,
@@ -745,6 +748,7 @@ impl RepoView {
 
     pub(crate) fn open_page(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         self.page = page;
+        self.files_shown = crate::widgets::FILES_STEP;
         match page {
             Page::Rebase => self.load_rebase(None, cx),
             Page::Absorb => self.load_absorb(cx),
@@ -1307,6 +1311,7 @@ impl RepoView {
             return;
         }
         self.selected_commit = Some(id.clone());
+        self.files_shown = crate::widgets::FILES_STEP;
         self.detail_file = None;
         let git = self.git();
         let upstream = self.status.branch.upstream.clone().or_else(|| self.remotes.first().map(|r| format!("{}/HEAD", r.name)));
@@ -1322,7 +1327,7 @@ impl RepoView {
                 if let Ok(d) = details
                     && this.selected_commit.as_deref() == Some(d.id.as_str())
                 {
-                    this.details = Some(d);
+                    this.details = Some(Arc::new(d));
                     this.detail_pushed = pushed;
                 }
                 cx.notify();

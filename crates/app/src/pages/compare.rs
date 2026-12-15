@@ -25,7 +25,7 @@ pub(crate) enum CompareTab {
 pub(crate) struct CompareState {
     pub base: String,
     pub target: String,
-    pub result: Option<Comparison>,
+    pub result: Option<std::sync::Arc<Comparison>>,
     pub error: Option<String>,
     pub loading: bool,
     pub tab: CompareTab,
@@ -84,6 +84,7 @@ impl RepoView {
     /// * `target` - what to inspect; the current branch when empty
     pub(crate) fn open_compare(&mut self, base: String, target: String, cx: &mut Context<Self>) {
         self.page = Page::Compare;
+        self.files_shown = crate::widgets::FILES_STEP;
         let target = if target.is_empty() { self.current_branch().map(str::to_string).unwrap_or_else(|| "HEAD".into()) } else { target };
         let tab = self.compare.tab;
         self.compare = CompareState { base: base.clone(), target: target.clone(), loading: true, tab, ..Default::default() };
@@ -111,7 +112,7 @@ impl RepoView {
                 match result {
                     Ok(r) => {
                         let first = r.files.first().map(|f| f.path.clone());
-                        this.compare.result = Some(r);
+                        this.compare.result = Some(std::sync::Arc::new(r));
                         if let Some(path) = first.filter(|_| this.compare.tab == CompareTab::Files) {
                             this.open_compare_file(path, cx);
                         }
@@ -241,12 +242,13 @@ impl RepoView {
                 CompareTab::Files if r.files.is_empty() => empty_state(IconName::FileCheck, tr("compare.no_files_title"), tr("compare.no_files_body"), cx).into_any_element(),
                 CompareTab::Files => {
                     let mut files = v_flex().gap_0p5().p_1();
-                    for (i, f) in r.files.iter().enumerate() {
+                    for (i, f) in r.files.iter().take(self.files_shown).enumerate() {
                         let path = f.path.clone();
                         let on = self.compare.file.as_deref() == Some(f.path.as_str());
                         let stats = f.added.zip(f.removed);
                         files = files.child(file_row(("cmp-file", i), f.status, &f.path, stats, on, cx).on_click(cx.listener(move |this, _, _, cx| this.open_compare_file(path.clone(), cx))));
                     }
+                    files = files.children(crate::widgets::more_files("cmp-more-files", r.files.len(), self.files_shown, cx));
                     let diff = match (&self.compare.file, self.compare.diff.clone()) {
                         (Some(_), Some(d)) => self.render_file_diff(DiffSource::Page, &d, cx),
                         (Some(_), None) => crate::skeleton::diff(cx).into_any_element(),

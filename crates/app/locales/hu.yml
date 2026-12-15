@@ -1409,6 +1409,7 @@ assist:
   create_pr: "Pull request létrehozása"
 
 actions:
+  show_more_files: "További fájlok megjelenítése (még %{n})"
   file_history: "Fájl előzményei"
   stash_file: "Fájl félretétele…"
   stash_staged: "Stage-elt rész félretétele"

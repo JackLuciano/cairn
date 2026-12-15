@@ -493,12 +493,11 @@ impl RepoView {
 
     fn render_file_list(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let unstaged: Vec<FileStatus> = self.status.unstaged().cloned().collect();
-        let staged: Vec<FileStatus> = self.status.staged().cloned().collect();
-        let conflicted: Vec<FileStatus> = self.status.conflicted().cloned().collect();
-        let all_unstaged_paths: Vec<String> = unstaged.iter().map(|f| f.path.clone()).collect();
-        let all_staged_paths: Vec<String> = staged.iter().map(|f| f.path.clone()).collect();
-        let discard_all = unstaged.clone();
+        let shown = self.files_shown;
+        let unstaged: Vec<FileStatus> = self.status.unstaged().take(shown).cloned().collect();
+        let staged: Vec<FileStatus> = self.status.staged().take(shown).cloned().collect();
+        let conflicted: Vec<FileStatus> = self.status.conflicted().take(shown).cloned().collect();
+        let (unstaged_count, staged_count, conflicted_count) = (self.status.unstaged().count(), self.status.staged().count(), self.status.conflicted().count());
         let overlap_banner = self.render_overlap_banner(cx);
 
         v_flex()
@@ -508,7 +507,7 @@ impl RepoView {
             .p_1()
             .children(overlap_banner)
             .when(!conflicted.is_empty(), |d| {
-                d.child(section_label(t!("changes.conflicted", n = conflicted.len()).to_string(), cx))
+                d.child(section_label(t!("changes.conflicted", n = conflicted_count).to_string(), cx))
                     .children(conflicted.iter().map(|f| {
                         hstack()
                             .gap_2()
@@ -518,11 +517,12 @@ impl RepoView {
                             .child(div().text_sm().child(f.path.clone()))
                             .into_any_element()
                     }))
+                    .children(crate::widgets::more_files("conflicted-more-files", conflicted_count, shown, cx))
             })
             .child(
                 hstack()
                     .pr_1()
-                    .child(section_label(t!("changes.unstaged", n = unstaged.len()).to_string(), cx))
+                    .child(section_label(t!("changes.unstaged", n = unstaged_count).to_string(), cx))
                     .child(spacer())
                     .when(!unstaged.is_empty(), |d| {
                         d.child(
@@ -531,7 +531,10 @@ impl RepoView {
                                 .ghost()
                                 .icon(icon(IconName::Trash))
                                 .tooltip(tr("changes.discard_all"))
-                                .on_click(cx.listener(move |this, _, window, cx| this.confirm_discard_files(discard_all.clone(), window, cx))),
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    let files = this.status.unstaged().cloned().collect();
+                                    this.confirm_discard_files(files, window, cx);
+                                })),
                         )
                         .child(
                             crate::widgets::framed(Button::new("stage-all"), crate::widgets::Tone::Plain, cx)
@@ -540,7 +543,10 @@ impl RepoView {
                                 .text_xs()
                                 .icon(icon(IconName::Plus))
                                 .label(tr("changes.stage_all"))
-                                .on_click(cx.listener(move |this, _, window, cx| this.stage_paths(all_unstaged_paths.clone(), false, window, cx))),
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    let paths = this.status.unstaged().map(|f| f.path.clone()).collect();
+                                    this.stage_paths(paths, false, window, cx);
+                                })),
                         )
                     }),
             )
@@ -548,11 +554,12 @@ impl RepoView {
                 d.child(div().px_2().py_1().text_xs().text_color(theme.muted_foreground).child(tr("changes.no_unstaged")))
             })
             .children(unstaged.iter().map(|f| self.render_file_row(f, false, cx)).collect::<Vec<_>>())
+            .children(crate::widgets::more_files("unstaged-more-files", unstaged_count, shown, cx))
             .child(
                 hstack()
                     .pr_1()
                     .mt_2()
-                    .child(section_label(t!("changes.staged", n = staged.len()).to_string(), cx))
+                    .child(section_label(t!("changes.staged", n = staged_count).to_string(), cx))
                     .child(spacer())
                     .when(!staged.is_empty(), |d| {
                         d.child(
@@ -572,7 +579,10 @@ impl RepoView {
                                 .text_xs()
                                 .icon(icon(IconName::Minus))
                                 .label(tr("changes.unstage_all"))
-                                .on_click(cx.listener(move |this, _, window, cx| this.stage_paths(all_staged_paths.clone(), true, window, cx))),
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    let paths = this.status.staged().map(|f| f.path.clone()).collect();
+                                    this.stage_paths(paths, true, window, cx);
+                                })),
                         )
                     }),
             )
@@ -580,6 +590,7 @@ impl RepoView {
                 d.child(div().px_2().py_1().text_xs().text_color(cx.theme().muted_foreground).child(tr("changes.no_staged")))
             })
             .children(staged.iter().map(|f| self.render_file_row(f, true, cx)).collect::<Vec<_>>())
+            .children(crate::widgets::more_files("staged-more-files", staged_count, shown, cx))
     }
 
     fn render_commit_box(&mut self, cx: &mut Context<Self>) -> impl IntoElement {

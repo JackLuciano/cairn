@@ -3,6 +3,17 @@
 All notable changes to Cairn are listed here. Each section is shown in the app's "What's new"
 window after an update.
 
+## [Unreleased]
+
+### Fixed
+
+- Commits that change tens of thousands of files no longer freeze Cairn or fill the memory. File
+  lists show the first 200 files, with a button for more, and lines are not counted in commits with
+  more than 2,000 files.
+- Saving uncommitted work in the background only reads the files that changed, not the whole
+  repository, so large repositories no longer keep the disk busy every few minutes.
+- Background saves start working again after one was interrupted.
+
 ## [0.7.2] - 2026-12-04
 
 Updated UI toolkit, red destructive menu items and Select all in pick lists.
