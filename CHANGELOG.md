@@ -3,7 +3,9 @@
 All notable changes to Cairn are listed here. Each section is shown in the app's "What's new"
 window after an update.
 
-## [Unreleased]
+## [0.7.3] - 2026-12-15
+
+Fixes freezing and heavy disk use in very large repositories.
 
 ### Fixed
 
